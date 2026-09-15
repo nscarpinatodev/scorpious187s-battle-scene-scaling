@@ -110,10 +110,3 @@
   flex: 0 0 auto;
   line-height: 1.6rem;
 }
-
-/* Sidebar entry point. Full width so it reads as a directory action rather
-   than crowding whatever buttons the core header already has. */
-button.bss-create-scaled {
-  flex: 0 0 100%;
-  margin-top: 0.25rem;
-}

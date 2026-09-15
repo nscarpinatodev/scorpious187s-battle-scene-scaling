@@ -168,17 +168,28 @@ export function registerWizardEntryPoints() {
       const root = html instanceof HTMLElement ? html : html?.[0];
       if (!root || root.querySelector('.bss-create-scaled')) return;
 
+      // Same markup as core's Create Scene / Create Folder buttons, so the
+      // header's own styles size it and it wraps like any other action.
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'bss-create-scaled';
-      button.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> ${game.i18n.localize('S187BSS.Wizard.CreateButton')}`;
+      button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" inert></i>'
+        + `<span>${game.i18n.localize('S187BSS.Wizard.CreateButton')}</span>`;
       button.addEventListener('click', () => new ScaledSceneWizard().render(true));
 
-      // Header layout varies across v13 builds; fall back to prepending so the
-      // button is always reachable even if the expected container moves.
-      const header = root.querySelector('.directory-header .header-actions, .directory-header, .header-actions');
-      if (header) header.appendChild(button);
-      else root.prepend(button);
+      // Join core's action row, above the search bar. Query the row alone: a
+      // selector list returns the first match in document order, and the
+      // header is the row's ancestor, so listing both lands below the search.
+      const actions = root.querySelector('.directory-header .header-actions');
+      if (actions) {
+        actions.appendChild(button);
+      } else {
+        // Row missing (markup changed) — still keep it above the search bar.
+        const header = root.querySelector('.directory-header');
+        const search = header?.querySelector('search');
+        if (search) header.insertBefore(button, search);
+        else (header ?? root).prepend(button);
+      }
     } catch (err) {
       log.error('failed to add scene directory button', err);
     }
