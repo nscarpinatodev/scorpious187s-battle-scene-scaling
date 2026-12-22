@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds a local release zip for manual copy to the Foundry v13 test server.
+  Builds a local release zip for manual copy to the Foundry v14 test server.
 
 .DESCRIPTION
   Stages only the files Foundry needs, then zips them with module.json at the

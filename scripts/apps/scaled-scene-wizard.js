@@ -105,7 +105,17 @@ export class ScaledSceneWizard extends HandlebarsApplicationMixin(ApplicationV2)
       grid: gridData,
       flags: { [MODULE_ID]: { [FLAG_PROFILE]: profile.id } },
     };
-    if (data.background) createData.background = { src: data.background };
+    if (data.background) {
+      // Backgrounds belong to a scene's levels. Foundry only adds the default
+      // level itself when none is given, so describe the same one here.
+      const { Level } = foundry.documents;
+      createData.levels = [{
+        _id: Scene.metadata.defaultLevelId,
+        name: game.i18n.localize(Level.metadata.label),
+        background: { src: data.background },
+      }];
+      createData.initialLevel = Scene.metadata.defaultLevelId;
+    }
 
     const scene = await Scene.create(createData);
     if (!scene) return;
@@ -159,14 +169,12 @@ function round(value) {
 
 /**
  * Sidebar and context-menu entry points.
- * Hook names verified against v13.
  */
 export function registerWizardEntryPoints() {
   Hooks.on('renderSceneDirectory', (app, html) => {
     if (!game.user.isGM) return;
     try {
-      const root = html instanceof HTMLElement ? html : html?.[0];
-      if (!root || root.querySelector('.bss-create-scaled')) return;
+      if (html.querySelector('.bss-create-scaled')) return;
 
       // Same markup as core's Create Scene / Create Folder buttons, so the
       // header's own styles size it and it wraps like any other action.
@@ -180,29 +188,30 @@ export function registerWizardEntryPoints() {
       // Join core's action row, above the search bar. Query the row alone: a
       // selector list returns the first match in document order, and the
       // header is the row's ancestor, so listing both lands below the search.
-      const actions = root.querySelector('.directory-header .header-actions');
+      const actions = html.querySelector('.directory-header .header-actions');
       if (actions) {
         actions.appendChild(button);
       } else {
         // Row missing (markup changed) — still keep it above the search bar.
-        const header = root.querySelector('.directory-header');
+        const header = html.querySelector('.directory-header');
         const search = header?.querySelector('search');
         if (search) header.insertBefore(button, search);
-        else (header ?? root).prepend(button);
+        else (header ?? html).prepend(button);
       }
     } catch (err) {
       log.error('failed to add scene directory button', err);
     }
   });
 
+  // Fires for the scene directory and for the navigation bar, whose entries
+  // name their scene differently.
   Hooks.on('getSceneContextOptions', (app, options) => {
     options.push({
-      name: game.i18n.localize('S187BSS.Wizard.ConvertOption'),
-      icon: '<i class="fas fa-expand-arrows-alt"></i>',
-      condition: () => game.user.isGM,
-      callback: li => {
-        const id = li.dataset?.entryId ?? li.dataset?.documentId ?? li.getAttribute?.('data-entry-id');
-        const scene = game.scenes.get(id);
+      label: 'S187BSS.Wizard.ConvertOption',
+      icon: 'fa-solid fa-expand-arrows-alt',
+      visible: () => game.user.isGM,
+      onClick: (event, li) => {
+        const scene = game.scenes.get(li.dataset.entryId ?? li.dataset.sceneId);
         if (scene) new ScaledSceneWizard({ scene }).render(true);
       },
     });

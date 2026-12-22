@@ -50,8 +50,11 @@ function applyScaling(model, multiplier) {
   const movement = model?.attributes?.movement;
   if (!movement) return;
 
-  // Iterate the configured movement types rather than the object's own keys —
-  // `movement` also carries units, hover, special, bonus, and a `fromSpecies`
-  // record, none of which are distances.
-  scaleFields(movement, Object.keys(CONFIG.DND5E.movementTypes ?? {}), multiplier);
+  scaleFields(movement.speeds, Object.keys(CONFIG.DND5E.movementTypes ?? {}), multiplier);
+
+  // Summaries prepareMovement derived from those speeds: the walking speed, and
+  // the fastest speed, which the sheet shows as the combat speed. Named one by
+  // one because `movement` also carries units, hover, and a bonus formula. Its
+  // `multiplier` is dnd5e's own and already applied.
+  scaleFields(movement, ['speed', 'max'], multiplier);
 }

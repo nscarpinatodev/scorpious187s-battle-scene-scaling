@@ -11,10 +11,7 @@ import { log } from './logger.js';
 export function registerSceneConfig() {
   Hooks.on('renderSceneConfig', (app, html) => {
     try {
-      // v13 hands AppV2 sheets a raw HTMLElement; older/other sheets may pass
-      // a jQuery object. Normalise before touching the DOM.
-      const root = html instanceof HTMLElement ? html : html?.[0];
-      if (!root || root.querySelector(`[data-${MODULE_ID}]`)) return;
+      if (html.querySelector(`[data-${MODULE_ID}]`)) return;
 
       const scene = app.document;
       const current = scene?.getFlag(MODULE_ID, FLAG_PROFILE) ?? '';
@@ -65,16 +62,16 @@ export function registerSceneConfig() {
 
       // Place it above the save button wherever that lives. Falling back to the
       // form (or the root itself, when the sheet's root element *is* the form)
-      // keeps this working if the footer markup shifts between v13 builds.
-      const footer = root.querySelector('footer, .sheet-footer, .form-footer');
+      // keeps this working if the footer markup shifts between builds.
+      const footer = html.querySelector('.form-footer, footer');
       if (footer?.parentElement) footer.parentElement.insertBefore(fieldset, footer);
-      else (root.querySelector('form') ?? root).appendChild(fieldset);
+      else (html.querySelector('form') ?? html).appendChild(fieldset);
 
       // Flip the sheet's own grid-type control rather than updating the
       // document, so this cooperates with the open form instead of racing it.
       // The GM still has to save, which keeps the change reviewable.
       fieldset.querySelector('.bss-make-gridless')?.addEventListener('click', () => {
-        const gridType = root.querySelector('[name="grid.type"]');
+        const gridType = html.querySelector('[name="grid.type"]');
         if (gridType) {
           gridType.value = String(CONST.GRID_TYPES.GRIDLESS);
           gridType.dispatchEvent(new Event('change', { bubbles: true }));

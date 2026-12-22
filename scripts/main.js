@@ -1,6 +1,6 @@
 /**
  * Scorpious187's Battle Scene Scaling — entry point.
- * Foundry VTT v13, dnd5e 5.x.
+ * Foundry VTT v14, dnd5e 6.x.
  */
 
 import { MODULE_ID } from './constants.js';
@@ -25,7 +25,7 @@ Hooks.once('init', () => {
   if (game.system.id !== 'dnd5e') {
     log.warn(`system is "${game.system.id}"; dnd5e integrations are inactive`);
   } else {
-    // Templates need no libWrapper — dnd5e provides a hook.
+    // Areas need no libWrapper — dnd5e provides a hook.
     registerTemplateScaling();
 
     // Everything else has no hook and must wrap prepared data.

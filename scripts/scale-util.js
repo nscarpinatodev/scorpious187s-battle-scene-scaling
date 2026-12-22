@@ -30,6 +30,14 @@ function storeFor(container) {
 }
 
 /**
+ * Is this value one that scaleFields produced for a field on `container`?
+ * Tells a value copied from already-scaled data apart from a fresh one.
+ */
+export function isScaledValue(container, key, value) {
+  return value !== undefined && container?.[STORE]?.scaled[key] === value;
+}
+
+/**
  * Scale numeric fields on an object in place, idempotently.
  * @param {object} container   Object holding the fields.
  * @param {string[]} keys      Field names to scale.
@@ -41,8 +49,8 @@ export function scaleFields(container, keys, multiplier) {
 
   for (const key of keys) {
     const current = container[key];
-    // Zero is meaningful in Foundry (an unlimited sight range), so only
-    // positive finite numbers are distances worth scaling.
+    // Zero stays zero and Infinity is Foundry's "unlimited", so only positive
+    // finite numbers are distances worth scaling.
     if (typeof current !== 'number' || !Number.isFinite(current) || current <= 0) continue;
 
     const base = current === store.scaled[key] ? store.base[key] : current;

@@ -16,13 +16,17 @@ import { log } from '../logger.js';
  *     scaled scene, already at that scene's scale. Scaling them would double up.
  *
  * So this touches token sight, token light, and detection modes, and nothing
- * else. There is no dnd5e equivalent of RangeField here — `SensesField` has no
- * `prepareData` — so the interception point is the TokenDocument's own
- * preparation, which is also what makes it non-destructive: values are modified
- * in memory after each re-prepare and never written back to the database.
+ * else. The interception point is the TokenDocument's own preparation, which is
+ * what makes it non-destructive: values are modified in memory after each
+ * re-prepare and never written back to the database.
+ *
+ * It has to be the whole of `prepareData`. dnd5e fills in sight and detection
+ * modes from the actor's senses early on, but active effects that change a
+ * token's sight or light are applied last, and would otherwise put unscaled
+ * distances back over the scaled ones.
  */
 
-const TARGET = 'CONFIG.Token.documentClass.prototype.prepareBaseData';
+const TARGET = 'CONFIG.Token.documentClass.prototype.prepareData';
 
 export function registerVisionScaling() {
   if (!globalThis.libWrapper) return false;
@@ -52,16 +56,16 @@ export function unregisterVisionScaling() {
 }
 
 function applyScaling(token, multiplier) {
-  // Sight radius. A range of 0 means "unlimited" in Foundry; scaleFields only
-  // touches positive numbers, so that is deliberately left alone.
+  // Sight radius. Unlimited sight is Infinity, which scaleFields leaves alone.
   if (token.sight) scaleFields(token.sight, ['range'], multiplier);
 
   // Light the token itself emits — a carried torch, a glowing weapon.
   if (token.light) scaleFields(token.light, ['dim', 'bright'], multiplier);
 
   // Detection modes carry their own ranges (blindsight, tremorsense, see
-  // invisibility) and are what dnd5e populates from the actor's senses.
-  for (const mode of token.detectionModes ?? []) {
+  // invisibility) and are what dnd5e populates from the actor's senses. They
+  // are keyed by mode id.
+  for (const mode of Object.values(token.detectionModes ?? {})) {
     scaleFields(mode, ['range'], multiplier);
   }
 }

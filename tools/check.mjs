@@ -125,7 +125,7 @@ for (const file of walk('templates', /\.hbs$/)) {
 // the already-scaled value.
 console.log('\nScaling behaviour');
 {
-  const { scaleFields } = await import(
+  const { scaleFields, isScaledValue } = await import(
     'file://' + path.join(root, 'scripts/scale-util.js').replace(/\\/g, '/')
   );
 
@@ -168,6 +168,11 @@ console.log('\nScaling behaviour');
   const c = { walk: 30 };
   scaleFields(c, ['walk'], 1);
   check('x1 no-op', c.walk, 30);
+
+  // A value copied out of scaled data is recognized, so it is not scaled twice.
+  check('scaled value recognized', isScaledValue(b, 'dim', 80), true);
+  check('unscaled value not mistaken for one', isScaledValue(b, 'dim', 20), false);
+  check('missing data is not scaled data', isScaledValue(undefined, 'dim', undefined), false);
 
   // The bookkeeping must not be enumerable, or it would serialize into
   // document data.
