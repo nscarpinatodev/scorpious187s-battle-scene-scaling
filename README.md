@@ -2,7 +2,8 @@
 
 Mark a scene as a scaled battlefield and control which combat distances scale with it.
 
-Built for **Foundry VTT v13** and **dnd5e 5.x** (verified against 5.2.5).
+Built for **Foundry VTT v14** and **dnd5e 6.x** (verified against 6.1.2). For Foundry
+v13, use version 0.3.4.
 
 ---
 
@@ -85,7 +86,7 @@ at its normal distance.
 A per-scene **Multiplier Override** beats both, for the one-off scene that does
 not deserve its own profile.
 
-## What works in 0.1.0
+## What works
 
 | Feature | Status |
 | --- | --- |
@@ -107,15 +108,20 @@ There is no hook for this. Core dnd5e **does not enforce attack range at all** �
 public `MidiQOL.checkActivityRange` is a bundled copy of its internal binding, so
 wrapping it never sees Midi's own workflow calls.
 
-The one place every consumer agrees on is the prepared data.
-`RangeField.prepareData` resolves `range.value` and builds the display labels in
-one pass, and dnd5e invokes it as `RangeField.prepareData.call(this, …)` — a
-property lookup on the class at each call, which libWrapper can intercept. One
-wrap therefore covers Midi's range check, chat cards, and item sheets together.
+What every consumer agrees on is the prepared data, and it lives in two places:
+
+- `RangeField.prepareData` resolves the range of every activity and spell and
+  builds its labels. dnd5e invokes it as `RangeField.prepareData.call(this, …)` —
+  a property lookup on the class at each call, which libWrapper can intercept.
+- A weapon's own range never goes through that. Weapon cards, range labels, and
+  Midi's range check read it from the weapon, so `WeaponData#prepareFinalData` is
+  wrapped as well, and scales it once its activities have copied what they need.
+
+Together those cover Midi's range check, chat cards, and item sheets.
 
 `reach` scales under **Melee Reach**; `value` and `long` scale under **Attack &
-Spell Ranges**. Melee weapons carry their distance in `reach` and ranged ones in
-`value`, so the two categories separate cleanly.
+Spell Ranges**. A melee weapon's attack has its reach copied into `range.value`,
+so that one is recognized by its weapon and still follows **Melee Reach**.
 
 **Known limitation.** Derived data is client-global, not per-scene, so scaling
 resolves against the scene you are *viewing*. Open an actor sheet while looking
@@ -128,6 +134,16 @@ Because derived data is cached, the module re-prepares actors when the scene
 changes, when a scaled scene's profile or grid is edited, and when profiles are
 saved. `game.modules.get("scorpious187s-battle-scene-scaling").api.refresh()`
 forces it by hand if something looks stale.
+
+### Areas
+
+dnd5e places areas as scene regions, and its `dnd5e.preCreateMeasuredTemplate`
+hook hands over the shapes before the placement preview is drawn. Scaling them
+there needs no libWrapper and leaves the item alone.
+
+**Known limitation.** This scales an area's footprint, not its height. Midi works
+out how far up and down an area reaches from the item's own unscaled size, so a
+flying creature inside a scaled footprint can still be above or below the area.
 
 ### Movement
 
@@ -153,10 +169,9 @@ belonging to the **scene**:
   alone.
 
 Only token sight range, token-emitted light, and detection-mode ranges are
-touched. A sight range of `0` means "unlimited" in Foundry and is deliberately
-skipped.
+touched, including any an active effect changes. Unlimited ranges stay unlimited.
 
-This intercepts `TokenDocument#prepareBaseData`, which is what makes it
+This intercepts `TokenDocument#prepareData`, which is what makes it
 non-destructive — values are recomputed in memory on every prepare and never
 written back to the database. Unlike actor-derived data, a TokenDocument knows
 which scene it belongs to, so tokens on other scenes are never mis-scaled.
@@ -166,4 +181,3 @@ which scene it belongs to, so tokens on other scenes are never mis-scaled.
 - `scorpious187s-lib` is **required**.
 - No actor or item data is ever modified. Scale is resolved per scene at the
   moment it is needed, so uninstalling leaves nothing behind in the world.
-- v14 is explicitly out of scope for now; `compatibility.verified` is pinned to 13.
