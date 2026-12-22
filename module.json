@@ -2,10 +2,10 @@
   "id": "scorpious187s-battle-scene-scaling",
   "title": "Scorpious187's Battle Scene Scaling",
   "description": "Mark a scene as a scaled battlefield and control which combat distances scale with it. Built for dragon battles, space combat, kaiju fights, and any encounter where the map represents far more ground than a normal 5-foot grid. Scaling categories are configurable per profile, so spell areas can scale without movement (or the reverse). Scaled scenes should be gridless.",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "url": "https://github.com/nscarpinatodev/scorpious187s-battle-scene-scaling",
   "manifest": "https://github.com/nscarpinatodev/scorpious187s-battle-scene-scaling/releases/latest/download/module.json",
-  "download": "https://github.com/nscarpinatodev/scorpious187s-battle-scene-scaling/releases/download/v0.3.3/module.zip",
+  "download": "https://github.com/nscarpinatodev/scorpious187s-battle-scene-scaling/releases/download/v0.3.4/module.zip",
   "compatibility": {
     "minimum": "13",
     "verified": "13"
