@@ -1,30 +1,20 @@
 import { MODULE_ID, SETTING_DEBUG } from './constants.js';
+import { makeLogger } from './lib.js';
 
 /**
- * Console logging.
+ * Console logging, through the family's shared logger (scorpious187s-lib).
  *
- * Deliberately self-contained. scorpious187s-lib is a hard requirement, but
- * only so its update notifier discovers this module — that happens by author
- * metadata, with no code on this side. Borrowing the library's logger factory
- * would add a runtime coupling the module does not otherwise have, for a prefix
- * identical to the one below.
+ * Debug lines follow this module's debug setting. The read is guarded, so
+ * preparation code can log before settings are registered.
+ *
+ * Keep scale-util.js free of this file: tools/check.mjs imports it on CI,
+ * where the library is not checked out alongside.
  */
-const PREFIX = `${MODULE_ID} |`;
-
-/** Guarded: preparation code logs before settings are registered. */
-function debugEnabled() {
-  try {
-    return game.settings.get(MODULE_ID, SETTING_DEBUG) === true;
-  } catch {
-    return false;
-  }
-}
+const base = makeLogger(MODULE_ID, undefined, { debugSetting: SETTING_DEBUG });
 
 export const log = {
-  info: (...args) => console.log(PREFIX, ...args),
-  warn: (...args) => console.warn(PREFIX, ...args),
-  error: (...args) => console.error(PREFIX, ...args),
-  debug: (...args) => {
-    if (debugEnabled()) console.log(PREFIX, '[debug]', ...args);
-  },
+  info: base.log,
+  warn: base.warn,
+  error: base.error,
+  debug: (...args) => base.debug('[debug]', ...args),
 };
